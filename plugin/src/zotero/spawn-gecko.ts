@@ -2,7 +2,7 @@
 import type { Proc, Spawner } from "../types.ts";
 import { cmdLine, shimTarget, windowsEnvFrom, windowsPathSearch, windowsSearchEnv } from "../agent/windows.ts";
 
-const FALLBACK_PATH = ["/opt/homebrew/bin", "/usr/local/bin", "~/.local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+const FALLBACK_PATH = ["/run/current-system/sw/bin", "~/.nix-profile/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"];
 
 function Subprocess(): any {
   return ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs").Subprocess;
@@ -28,7 +28,7 @@ async function quick(command: string, args: string[]): Promise<string> {
 
 /** pid plus every descendant, children first: a bridge's grandchildren must not outlive it. */
 async function tree(pid: number): Promise<number[]> {
-  const kids = (await quick("/usr/bin/pgrep", ["-P", String(pid)])).split("\n").map(Number).filter(Boolean);
+  const kids = (await quick("/usr/bin/env pgrep", ["-P", String(pid)])).split("\n").map(Number).filter(Boolean);
   const below = await Promise.all(kids.map(tree));
   return [...below.flat(), pid];
 }
@@ -101,7 +101,7 @@ class GeckoProc implements Proc {
       return;
     }
     const pids = await tree(this.pid);
-    await quick("/bin/kill", ["-TERM", ...pids.map(String)]);
+    await quick("/usr/bin/env kill", ["-TERM", ...pids.map(String)]);
     for (let i = 0; i < 20 && !this.gone; i++) await sleep(150);
     if (!this.gone) await quick("/bin/kill", ["-KILL", ...pids.map(String)]);
     await Promise.race([this.exited, sleep(2000)]);
@@ -119,7 +119,7 @@ async function loadWindowsEnv(): Promise<Record<string, string>> {
 async function loadBaseEnv(): Promise<Record<string, string>> {
   if (isWindows()) return loadWindowsEnv();
   const process = parseEnv(await quick("/usr/bin/env", []));
-  const shell = Services.env.get("SHELL") || "/bin/zsh";
+  const shell = Services.env.get("SHELL") || "/usr/bin/env zsh";
   // -i as well as -l: nvm and friends are usually set up in .zshrc, which a login shell alone skips.
   let login: Record<string, string> = {};
   try {
