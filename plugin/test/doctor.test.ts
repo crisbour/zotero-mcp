@@ -50,7 +50,7 @@ test("on a machine with nothing, uv is fetched first (leaving the shell profile 
 
 test("if uv cannot be fetched, pipx and then pip are tried; with no installer at all it says what to do", async () => {
   const failUv = (cmd: string, args: string[]) => (args.join(" ").includes("astral.sh") ? 1 : 0);
-  const { spawner, ran } = machine({ pipx: "/usr/local/bin/pipx", python3: "/usr/bin/python3" }, failUv);
+  const { spawner, ran } = machine({ pipx: "/usr/bin/env pipx", python3: "/usr/bin/env python3" }, failUv);
   await drain(installCli(spawner)());
   assert.deepEqual(ran.map((r) => r.cmd.split("/").pop()), ["sh", "pipx"], "stops at the first installer that works");
 
@@ -64,7 +64,7 @@ test("an installer that never finishes is killed, and the stream ends instead of
   let end!: (code: number | null) => void;
   const spawner: Spawner = {
     baseEnv: async () => ({ HOME: "/Users/me", PATH: "/usr/bin:/bin" }),
-    run: async (_c, _a, opts) => (opts.env["NAME"] === "uv" ? { code: 0, stdout: "/usr/bin/uv\n", stderr: "" } : { code: 1, stdout: "", stderr: "" }),
+    run: async (_c, _a, opts) => (opts.env["NAME"] === "uv" ? { code: 0, stdout: "/usr/bin/env uv\n", stderr: "" } : { code: 1, stdout: "", stderr: "" }),
     spawn: async () => ({
       pid: 1, write() {}, onStdoutLine() {}, onStderr() {}, kill: async () => { killed = true; end(null); },
       exited: new Promise<number | null>((r) => { end = r; }),

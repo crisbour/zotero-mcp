@@ -11,7 +11,7 @@ const port = () => Number(Zotero.Prefs.get("httpServer.port")) || 23119;
  */
 async function httpStatus(spawner: Spawner, env: Record<string, string>, path: string, headers: string[] = []): Promise<number> {
   const args = ["-s", "-m", "4", "-o", spawner.windows ? "NUL" : "/dev/null", "-w", "%{http_code}", ...headers.flatMap((h) => ["-H", h]), `http://127.0.0.1:${port()}${path}`];
-  const r = await spawner.run(spawner.windows ? `${env["SystemRoot"] ?? "C:\\Windows"}\\System32\\curl.exe` : "/usr/bin/curl", args, { env, timeoutMs: 8000 }).catch(() => null);
+  const r = await spawner.run(spawner.windows ? `${env["SystemRoot"] ?? "C:\\Windows"}\\System32\\curl.exe` : "/usr/bin/env curl", args, { env, timeoutMs: 8000 }).catch(() => null);
   return Number(r?.stdout.trim()) || 0;
 }
 

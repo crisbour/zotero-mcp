@@ -24,7 +24,7 @@ async function main(ctx) {
 
   // the bridge process exists while the session is open, and is gone after close()
   // only OUR bridge: children of this Zotero (-P), since the user may run other ACP bridges (meeting-buddy, Zed, their real Zotero's chat) that must not be counted
-  const bridgePids = async () => (await bundle.spawner.run("/usr/bin/pgrep", ["-P", String(Services.appinfo.processID), "-f", "zotero-chat/bridges/node_modules/@agentclientprotocol/claude-agent-acp"], { env: await bundle.spawner.baseEnv() })).stdout.trim().split("\n").filter(Boolean);
+  const bridgePids = async () => (await bundle.spawner.run("/usr/bin/env pgrep", ["-P", String(Services.appinfo.processID), "-f", "zotero-chat/bridges/node_modules/@agentclientprotocol/claude-agent-acp"], { env: await bundle.spawner.baseEnv() })).stdout.trim().split("\n").filter(Boolean);
   check((await bridgePids()).length >= 1, "bridge running while the session is open");
   const tClose = Date.now();
   await session.close();
@@ -33,7 +33,7 @@ async function main(ctx) {
   for (let i = 0; i < 25 && left.length; i++) { await ctx.sleep(200); left = await bridgePids(); }
   if (left.length) {
     const env = await bundle.spawner.baseEnv();
-    const ps = await bundle.spawner.run("/bin/ps", ["-o", "pid,ppid,etime,stat,command", "-p", left.join(",")], { env });
+    const ps = await bundle.spawner.run("/usr/bin/env ps", ["-o", "pid,ppid,etime,stat,command", "-p", left.join(",")], { env });
     throw new Error("FAILED: bridge still alive 5s after close(): " + ps.stdout);
   }
   out.exitedAfterMs = Date.now() - tClose;
